@@ -13,6 +13,7 @@ import {
   editReviewEntry,
   fillForm,
   formatValue,
+  getByPath,
   gradeQuestion,
   gradeReadingLevel,
   loadFormDefinition,
@@ -20,6 +21,7 @@ import {
   reviewProgress,
   validateDefinition,
   validateValue,
+  validProfileKey,
   wordsIn,
 } from '../src/form-engine.js';
 
@@ -415,4 +417,43 @@ test('formatValue handles empty and yesno values in both locales', () => {
   assert.equal(formatValue(yesno, 'yes', 'en'), 'Yes');
   assert.equal(formatValue(yesno, 'yes', 'es'), 'Sí');
   assert.equal(formatValue(yesno, '', 'es'), 'Sin respuesta');
+});
+
+test('date validation accepts real years below 100', () => {
+  const dateField = field({ type: 'date' });
+  assert.equal(validateValue(dateField, '0001-01-01').valid, true);
+  assert.equal(validateValue(dateField, '0099-12-31').valid, true);
+  assert.equal(validateValue(dateField, '0001-02-29').code, 'dateInvalid');
+});
+
+test('currency validation rejects digit strings that overflow to Infinity', () => {
+  const money = field({ type: 'currency' });
+  const result = validateValue(money, '9'.repeat(400));
+  assert.equal(result.valid, false);
+  assert.equal(result.code, 'currencyInvalid');
+});
+
+test('currency bounds must be finite numbers', () => {
+  const badCurrency = field({ id: 'income', type: 'currency', min: Number.NEGATIVE_INFINITY });
+  const error = validationError(definition([badCurrency]));
+  assert.ok(error.issues.some((issue) => issue.path === 'fields[0].min' && issue.message.includes('finite')));
+});
+
+test('profile keys reject prototype pollution segments', () => {
+  assert.equal(validProfileKey('student.firstName'), true);
+  assert.equal(validProfileKey('constructor'), false);
+  assert.equal(validProfileKey('student.prototype.name'), false);
+  assert.equal(validProfileKey('student.__proto__.name'), false);
+  const badField = field({ profileKey: 'student.constructor' });
+  const error = validationError(definition([badField]));
+  assert.ok(error.issues.some((issue) => issue.path === 'fields[0].profileKey'));
+});
+
+test('profile lookup never resolves inherited or blocked object properties', () => {
+  assert.equal(getByPath({}, 'constructor'), undefined);
+  assert.equal(getByPath({ student: {} }, 'student.constructor'), undefined);
+  const imported = JSON.parse('{"__proto__":{"polluted":"yes"},"student":{"firstName":"Nadia"}}');
+  assert.equal({}.polluted, undefined);
+  assert.equal(getByPath(imported, '__proto__.polluted'), undefined);
+  assert.equal(getByPath(imported, 'student.firstName'), 'Nadia');
 });

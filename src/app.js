@@ -12,6 +12,7 @@ import {
   resolveText,
   reviewProgress,
   validateValue,
+  validProfileKey,
 } from './form-engine.js';
 import { PROFILE_INPUTS, UI } from './ui-text.js';
 
@@ -40,6 +41,7 @@ const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '
 const clone = (value) => JSON.parse(JSON.stringify(value));
 
 function setByPath(object, path, value) {
+  if (!validProfileKey(path)) throw new Error(`Unsafe profile path: ${path}`);
   const parts = path.split('.');
   let current = object;
   for (const part of parts.slice(0, -1)) {

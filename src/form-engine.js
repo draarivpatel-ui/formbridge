@@ -48,11 +48,15 @@ function validDateOnly(value) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const [year, month, day] = value.split('-').map(Number);
   const date = new Date(Date.UTC(year, month - 1, day));
+  date.setUTCFullYear(year);
   return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
 }
 
-function validProfileKey(value) {
-  return /^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)*$/.test(value);
+const BLOCKED_PROFILE_PATH_PARTS = new Set(['__proto__', 'prototype', 'constructor']);
+
+export function validProfileKey(value) {
+  if (!/^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)*$/.test(value)) return false;
+  return value.split('.').every((part) => !BLOCKED_PROFILE_PATH_PARTS.has(part));
 }
 
 export function validateDefinition(def) {
@@ -175,8 +179,8 @@ export function validateDefinition(def) {
       }
       if (field.type === 'currency') {
         for (const key of ['min', 'max']) {
-          if (field[key] !== undefined && typeof field[key] !== 'number') {
-            addIssue(issues, `${base}.${key}`, 'must be a number');
+          if (field[key] !== undefined && (typeof field[key] !== 'number' || !Number.isFinite(field[key]))) {
+            addIssue(issues, `${base}.${key}`, 'must be a finite number');
           }
         }
         if (typeof field.min === 'number' && typeof field.max === 'number' && field.min > field.max) {
@@ -223,7 +227,7 @@ export function loadFormDefinition(input) {
 export function getByPath(object, path) {
   let current = object;
   for (const part of path.split('.')) {
-    if (!isObject(current) || !(part in current)) return undefined;
+    if (BLOCKED_PROFILE_PATH_PARTS.has(part) || !isObject(current) || !Object.prototype.hasOwnProperty.call(current, part)) return undefined;
     current = current[part];
   }
   return current;
@@ -324,6 +328,7 @@ export function validateValue(field, raw, locale = 'en') {
     const text = String(raw).trim().replace(/[$,\s]/g, '');
     if (!/^-?\d+(\.\d+)?$/.test(text)) return invalid(field, 'currencyInvalid', locale, raw);
     const value = Math.round(Number(text) * 100) / 100;
+    if (!Number.isFinite(value)) return invalid(field, 'currencyInvalid', locale, raw);
     if (typeof field.min === 'number' && value < field.min) return invalid(field, 'currencyMin', locale, value, { min: field.min });
     if (typeof field.max === 'number' && value > field.max) return invalid(field, 'currencyMax', locale, value, { max: field.max });
     return { valid: true, code: 'ok', message: '', value };

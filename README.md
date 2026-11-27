@@ -88,12 +88,12 @@ A form definition is one JSON object. The loader rejects unknown field types, du
 | --- | --- | --- |
 | `text` | string | required, optional `maxLength`, optional regular expression `pattern` |
 | `date` | `YYYY-MM-DD` string | real calendar date, optional `min`, optional `max` |
-| `currency` | number or dollar-formatted string such as `1250.75` | numeric amount rounded to cents, optional `min`, optional `max` |
+| `currency` | number or dollar-formatted string such as `1250.75` | finite numeric amount rounded to cents, optional `min`, optional `max` |
 | `yesno` | boolean or yes/no text in English or Spanish | normalized to `yes` or `no` |
 | `select` | one declared option value | value must match `options[].value` |
 | `signature` | typed demonstration name | required length and at least one letter |
 
-`profileKey` is a dotted path into the saved household profile, such as `student.firstName` or `household.annualIncome`. A missing profile value does not crash the fill. It becomes a missing answer that the fill and review screens mark for attention.
+`profileKey` is a dotted path into the saved household profile, such as `student.firstName` or `household.annualIncome`. The loader rejects `__proto__`, `prototype` and `constructor` path segments so a profile or schema cannot read or write object prototype machinery. A missing profile value does not crash the fill. It becomes a missing answer that the fill and review screens mark for attention.
 
 Every user-facing field string is either a plain string or an object with `en` and `es` strings. In this project the sample uses both languages everywhere. Select options use the same shape:
 
@@ -128,7 +128,7 @@ scripts/serve.mjs         dependency-free local static server
 scripts/browser-check.mjs real headless-Chrome UI smoke test
 scripts/capture-screenshots.mjs
 assets/                   1440 by 900 demo captures
-test/                     node:test deterministic tests
+test/                     node:test deterministic unit and static integrity tests
 video/                    narration script and capture steps; rendered media is git-ignored
 ```
 
