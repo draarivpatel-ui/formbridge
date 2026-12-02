@@ -2,7 +2,7 @@
 
 FormBridge is an offline-capable, bilingual plain-language helper for filling paper school and benefit forms. It loads a JSON form definition, fills supported answers from a saved household profile, walks the family through a guided review, and prepares a clean printed copy plus a separate one-page summary of what the signature means.
 
-**Live demo:** [https://aariv.me/formbridge/](https://aariv.me/formbridge/)
+**Live demo:** [https://aariv.xyz/formbridge/](https://aariv.xyz/formbridge/)
 
 Built November 2026 for Code for Change. The bundled school enrollment form and household profile are fictional demonstration material. They are not accepted by any school, agency or benefits office.
 
