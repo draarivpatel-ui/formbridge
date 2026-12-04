@@ -32,7 +32,7 @@ The shared form engine handles:
 
 A service worker caches the static assets after the first visit so the same browser can reopen the tool offline. The household profile is stored only in browser local storage.
 
-The project includes deterministic `node --test` coverage and a real headless-Chrome browser check. Three 1440 by 900 screenshots were captured from the running app. The demo video was recorded from the local app with headless Chrome and locally synthesized narration.
+The project includes deterministic `node --test` coverage and a real headless-Chrome browser check. Three 1440 by 900 screenshots were captured from the running app. The committed `video/` directory contains a narration script and capture-step JSON for producing a demo recording; rendered video and audio files are git-ignored and are not claimed as repository assets.
 
 ## Challenges
 
@@ -79,8 +79,8 @@ FormBridge could become more useful with:
 - Headless Chrome for verification and capture
 - Service workers for offline caching
 - Local browser storage for the household profile
-- Local voice synthesis for the demo narration
+- Committed narration script and capture steps for optional demo recording production
 
 ## AI disclosure
 
-AI coding assistants were used during development. Local voice synthesis was used for the demonstration narration. The project does not use AI at runtime. Reading-level flags are deterministic heuristics, and plain-language rewrites are supplied by the form author rather than generated live.
+AI coding assistants were used during development. The project does not use AI at runtime. Reading-level flags are deterministic heuristics, and plain-language rewrites are supplied by the form author rather than generated live.

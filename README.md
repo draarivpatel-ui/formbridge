@@ -4,6 +4,8 @@ FormBridge is an offline-capable, bilingual plain-language helper for filling pa
 
 **Live demo:** [https://aariv.xyz/formbridge/](https://aariv.xyz/formbridge/)
 
+**Devpost submission copy:** [DEVPOST_SUBMISSION.md](DEVPOST_SUBMISSION.md)
+
 Built November 2026 for Code for Change. The bundled school enrollment form and household profile are fictional demonstration material. They are not accepted by any school, agency or benefits office.
 
 ## Run it
@@ -129,7 +131,7 @@ scripts/browser-check.mjs real headless-Chrome UI smoke test
 scripts/capture-screenshots.mjs
 assets/                   1440 by 900 demo captures
 test/                     node:test deterministic unit and static integrity tests
-video/                    narration script and capture steps; rendered media is git-ignored
+video/                    narration script and capture steps only; rendered media is git-ignored
 ```
 
 ## AI disclosure
