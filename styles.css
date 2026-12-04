@@ -254,6 +254,169 @@ button:disabled {
   white-space: nowrap;
 }
 
+.judge-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 16px 22px;
+  align-items: center;
+  padding: 18px;
+  border: 1px solid var(--teal);
+  border-radius: var(--radius);
+  background: linear-gradient(135deg, var(--panel), var(--teal-soft));
+  box-shadow: var(--shadow);
+}
+
+.judge-intro {
+  display: grid;
+  gap: 6px;
+}
+
+.judge-kicker {
+  margin: 0;
+  color: var(--teal-dark);
+  font-size: 0.76rem;
+  font-weight: 850;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.judge-intro h2 {
+  max-width: 760px;
+  margin: 0;
+  font-size: clamp(1.35rem, 2.4vw, 2rem);
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+.judge-actions {
+  display: grid;
+  justify-items: end;
+  gap: 6px;
+}
+
+.judge-actions span {
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.judge-run {
+  min-height: 48px;
+  padding-inline: 20px;
+  white-space: nowrap;
+}
+
+.judge-verdict {
+  display: grid;
+  grid-column: 1 / -1;
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid var(--line-dark);
+  border-left-width: 5px;
+  border-radius: 10px;
+  background: var(--panel);
+}
+
+.judge-verdict[data-state="pass"] {
+  border-color: var(--ok);
+  background: var(--ok-soft);
+}
+
+.judge-verdict[data-state="attention"],
+.judge-verdict[data-state="error"] {
+  border-color: var(--bad);
+  background: var(--bad-soft);
+}
+
+.judge-verdict[data-state="running"] {
+  border-color: var(--ochre);
+  background: var(--ochre-soft);
+}
+
+.judge-state {
+  color: var(--teal-dark);
+  font-size: 0.74rem;
+  font-weight: 850;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.judge-verdict[data-state="attention"] .judge-state,
+.judge-verdict[data-state="error"] .judge-state {
+  color: var(--bad);
+}
+
+.judge-verdict strong {
+  font-size: 1.12rem;
+  line-height: 1.2;
+}
+
+.judge-verdict p {
+  margin: 0;
+  color: var(--ink-soft);
+}
+
+.judge-grade-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.judge-grade {
+  display: grid;
+  gap: 5px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+}
+
+.judge-grade span {
+  color: var(--muted);
+  font-size: 0.74rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.judge-grade strong {
+  color: var(--teal-dark);
+  font-size: 1rem;
+}
+
+.judge-grade p {
+  font-size: 0.82rem;
+  line-height: 1.35;
+}
+
+.judge-grade .judge-field {
+  color: var(--ink);
+  font-weight: 800;
+}
+
+.judge-grade em {
+  color: var(--muted);
+  font-style: normal;
+  font-weight: 800;
+}
+
+.boot-judge {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  text-align: left;
+}
+
+.boot-judge p {
+  margin: 0;
+}
+
+.boot-judge .judge-verdict {
+  width: 100%;
+}
+
 .load-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.15fr) minmax(300px, 0.85fr);
@@ -1072,8 +1235,14 @@ body[data-screen="print"] .context-rail {
   .load-grid,
   .profile-grid,
   .question-pair,
-  .review-layout {
+  .review-layout,
+  .judge-hero,
+  .judge-grade-grid {
     grid-template-columns: 1fr;
+  }
+
+  .judge-actions {
+    justify-items: start;
   }
 
   .review-index {

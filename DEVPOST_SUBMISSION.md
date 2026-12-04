@@ -11,17 +11,19 @@ FormBridge turns dense paper school and benefit forms into a bilingual, plain-la
 
 ## 60-second judge demo script
 
-**0 to 8 seconds - Form step.** Open the live demo. The bundled fictional school enrollment definition is already loaded. Point to **Definition health** and the **Reading-level audit**, then mention that **Choose JSON file** and **Reload sample** use the same validated definition path.
+**0 to 10 seconds - Judge proof.** Open the live demo and click **Run 30s Judge Demo** above the fold. The real engine loads the fictional bilingual school form, grades the original and plain questions in English and Spanish, prefills the synthetic household profile, confirms the review queue, and returns a live **Proof passed** verdict with 14 of 14 answers confirmed.
 
-**8 to 17 seconds - Household step.** Click the **Household** step. The fictional profile is local only. Show **Use fictional example**, **Export profile JSON**, **Replace from JSON**, and the profile coverage count. Nothing is sent to a server.
+**10 to 17 seconds - Form step.** Point to **Definition health** and the **Reading-level audit**, then mention that **Choose JSON file** and **Reload sample** use the same validated definition path.
 
-**17 to 28 seconds - Fill step.** Click **Fill the form from this profile**. Fourteen answers appear, including Nadia Example and the 2011-04-18 birth date. Change **Student date of birth** briefly to `2026-02-30` to show the specific inline calendar-date message, restore `2011-04-18`, then click **Start guided review**.
+**17 to 25 seconds - Household step.** Click the **Household** step. The fictional profile is local only. Show **Use fictional example**, **Export profile JSON**, **Replace from JSON**, and the profile coverage count. Nothing is sent to a server.
 
-**28 to 43 seconds - Review step.** Each card shows the original form wording, the plain-language question, why the question is asked, help text, and the editable answer. Click **Confirm and continue** through several answers, use **Go to first unchecked answer**, and press **Español** on one card to show that labels, help, validation, review copy, and print text switch to Spanish. Press **English** to return.
+**25 to 35 seconds - Fill step.** Click **Fill the form from this profile**. Fourteen answers appear, including Nadia Example and the 2011-04-18 birth date. Change **Student date of birth** briefly to `2026-02-30` to show the specific inline calendar-date message, restore `2011-04-18`, then click **Start guided review**.
 
-**43 to 55 seconds - Print step.** Finish the confirmation queue with **Confirm and continue**, then click **Prepare print copy**. The print preview shows the clean filled copy plus the separate **What you are signing** page. Point out **Download print JSON** and **Print**.
+**35 to 48 seconds - Review step.** Each card shows the original form wording, the plain-language question, why the question is asked, help text, and the editable answer. Click **Confirm and continue** through several answers, use **Go to first unchecked answer**, and press **Español** on one card to show that labels, help, validation, review copy, and print text switch to Spanish. Press **English** to return.
 
-**55 to 60 seconds - Close.** Point to the offline status pill and **Local only. Nothing is sent to a server.** FormBridge is a preparation aid, not legal advice and not an eligibility decision.
+**48 to 56 seconds - Print step.** Finish the confirmation queue with **Confirm and continue**, then click **Prepare print copy**. The print preview shows the clean filled copy plus the separate **What you are signing** page. Point out **Download print JSON** and **Print**.
+
+**56 to 60 seconds - Close.** Point to the offline status pill and **Local only. Nothing is sent to a server.** FormBridge is a preparation aid, not legal advice and not an eligibility decision.
 
 ## Inspiration
 
@@ -48,6 +50,7 @@ The print experience was another challenge. A good screen review is not automati
 ## Accomplishments
 
 - Built a working offline-capable bilingual prototype with no backend and no package dependencies.
+- Added an above-the-fold **Run 30s Judge Demo** button that exercises the real loader, reading grader, profile prefill, and review confirmation path in one click.
 - Implemented text, date, currency, yes/no, select, and signature fields with deterministic validation.
 - Kept the original question, plain rewrite, reason, help text, and editable answer together during review.
 - Added reading-level flags while exposing the heuristic's limits.

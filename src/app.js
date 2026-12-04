@@ -34,6 +34,7 @@ const state = {
   profileNotice: '',
   loadError: '',
   offline: 'checking',
+  judgeDemo: null,
 };
 
 const t = () => UI[state.locale] || UI.en;
@@ -135,6 +136,124 @@ function profileCoverage() {
   return { found, total: state.definition.fields.length };
 }
 
+function gradeImprovement(item) {
+  return item.original.grade - item.plain.grade;
+}
+
+function bestSimplification(audit, locale) {
+  const rows = audit.filter((item) => item.locale === locale);
+  const helpful = rows.filter((item) => item.rewriteHelps);
+  const pool = helpful.length ? helpful : rows;
+  if (!pool.length) return null;
+  return pool.reduce((best, item) => (gradeImprovement(item) > gradeImprovement(best) ? item : best), pool[0]);
+}
+
+function simplificationSnapshot(item, definition) {
+  if (!item) return null;
+  const field = definition.fields.find((candidate) => candidate.id === item.fieldId);
+  if (!field) return null;
+  return {
+    label: resolveText(field.label, item.locale),
+    originalGrade: item.original.grade,
+    rewriteGrade: item.plain.grade,
+    originalText: resolveText(field.question, item.locale),
+    rewriteText: resolveText(field.plain, item.locale),
+  };
+}
+
+async function runJudgeDemo() {
+  if (state.judgeDemo?.status === 'running') return;
+  state.judgeDemo = { status: 'running' };
+  render();
+  try {
+    const [formResponse, profileResponse] = await Promise.all([
+      fetch('./forms/sample-school-enrollment.json'),
+      fetch('./forms/example-household-profile.json'),
+    ]);
+    if (!formResponse.ok || !profileResponse.ok) throw new Error('sample assets did not load');
+    const definition = loadFormDefinition(await formResponse.text());
+    const profile = await profileResponse.json();
+    const audit = auditReadingLevels(definition, ['en', 'es'], PLAIN_LANGUAGE_THRESHOLD);
+    const fill = fillForm(definition, profile);
+    let review = createReviewSession(definition, fill, state.locale);
+    for (const entry of [...review.entries]) {
+      review = confirmReviewEntry(definition, review, entry.id).state;
+    }
+    const confirmed = review.entries.filter((entry) => entry.status === 'confirmed').length;
+    state.judgeDemo = {
+      status: review.complete && fill.complete ? 'pass' : 'attention',
+      confirmed,
+      total: review.entries.length,
+      missing: fill.missing.length,
+      invalid: fill.invalid.length,
+      english: simplificationSnapshot(bestSimplification(audit, 'en'), definition),
+      spanish: simplificationSnapshot(bestSimplification(audit, 'es'), definition),
+    };
+  } catch (error) {
+    state.judgeDemo = {
+      status: 'error',
+      message: error && error.message ? error.message : String(error),
+    };
+  }
+  render();
+}
+
+function renderJudgeGrade(item, title) {
+  if (!item) return '';
+  const text = t();
+  return `<article class="judge-grade">
+    <span>${esc(title)}</span>
+    <strong>${item.originalGrade.toFixed(2)} ${esc(text.judgeTo)} ${item.rewriteGrade.toFixed(2)}</strong>
+    <p class="judge-field">${esc(item.label)}</p>
+    <p><em>${esc(text.judgeOriginal)}:</em> ${esc(item.originalText)}</p>
+    <p><em>${esc(text.judgeRewrite)}:</em> ${esc(item.rewriteText)}</p>
+  </article>`;
+}
+
+function renderJudgeDemo() {
+  const text = t();
+  const demo = state.judgeDemo || { status: 'idle' };
+  const statusLabels = {
+    idle: text.judgeIdleState,
+    running: text.judgeRunningState,
+    pass: text.judgePassState,
+    attention: text.judgeAttentionState,
+    error: text.judgeErrorState,
+  };
+  let headline = text.judgeIdleHeadline;
+  let detail = text.judgeIdleDetail;
+  if (demo.status === 'running') {
+    headline = text.judgeRunningHeadline;
+    detail = text.judgeRunningDetail;
+  } else if (demo.status === 'pass') {
+    headline = `${demo.confirmed} ${text.judgeOf} ${demo.total} ${text.judgeCompletion}`;
+    detail = text.judgePassDetail;
+  } else if (demo.status === 'attention') {
+    headline = `${demo.confirmed} ${text.judgeOf} ${demo.total} ${text.judgeCompletion}`;
+    detail = `${text.judgeAttentionDetail} ${demo.missing + demo.invalid} ${text.judgeOpenItems}`;
+  } else if (demo.status === 'error') {
+    headline = text.judgeErrorHeadline;
+    detail = `${text.judgeErrorPrefix}: ${demo.message}`;
+  }
+  const showProof = demo.status === 'pass' || demo.status === 'attention';
+  return `<section class="judge-hero" aria-labelledby="judge-demo-title">
+    <div class="judge-intro">
+      <p class="judge-kicker">${esc(text.judgeKicker)}</p>
+      <h2 id="judge-demo-title">${esc(text.judgeProblem)}</h2>
+    </div>
+    <div class="judge-actions">
+      <button type="button" class="button primary judge-run" data-action="run-judge-demo"${demo.status === 'running' ? ' disabled' : ''}>${esc(text.judgeRun)}</button>
+      <span>${esc(text.judgeTime)}</span>
+    </div>
+    <div class="judge-verdict" data-state="${esc(demo.status)}" role="status" aria-live="polite">
+      <span class="judge-state">${esc(statusLabels[demo.status] || statusLabels.idle)}</span>
+      <strong>${esc(headline)}</strong>
+      <p>${esc(detail)}</p>
+      ${showProof ? `<div class="judge-grade-grid">${renderJudgeGrade(demo.english, text.judgeEnglish)}${renderJudgeGrade(demo.spanish, text.judgeSpanish)}</div>` : ''}
+    </div>
+  </section>`;
+}
+
 function screenAllowed(screen) {
   if (screen === 'load') return true;
   if (!state.definition) return false;
@@ -202,6 +321,7 @@ function renderLoad() {
   const flagged = audit.filter((item) => item.flagged);
   const shown = audit.filter((item) => item.locale === state.locale).slice(0, 8);
   return `<section class="screen-panel">
+    ${renderJudgeDemo()}
     <div class="screen-heading"><h1>${esc(text.loadTitle)}</h1></div>
     <div class="load-grid">
       <article class="panel sample-panel">
@@ -214,8 +334,8 @@ function renderLoad() {
         </dl>
         <p class="notice-text">${esc(def ? resolveText(def.meta.summary, state.locale) : '')}</p>
         <div class="button-row">
-          <button class="button secondary" data-action="load-sample">${esc(text.reloadSample)}</button>
-          <button class="button primary" data-action="go" data-screen="profile">${esc(text.steps.profile)}</button>
+          <button type="button" class="button secondary" data-action="load-sample">${esc(text.reloadSample)}</button>
+          <button type="button" class="button primary" data-action="go" data-screen="profile">${esc(text.steps.profile)}</button>
         </div>
       </article>
       <article class="panel">
@@ -281,9 +401,9 @@ function renderProfile() {
       <meter class="coverage-bar" min="0" max="1" value="${ratio}"><span>${Math.round(ratio * 100)}%</span></meter>
       <div class="profile-grid">${PROFILE_INPUTS.map(profileInputHtml).join('')}</div>
       <div class="button-row">
-        <button class="button secondary" data-action="use-example-profile">${esc(text.useExample)}</button>
-        <button class="button secondary" data-action="export-profile">${esc(text.exportProfile)}</button>
-        <button class="button danger-quiet" data-action="clear-profile">${esc(text.clearProfile)}</button>
+        <button type="button" class="button secondary" data-action="use-example-profile">${esc(text.useExample)}</button>
+        <button type="button" class="button secondary" data-action="export-profile">${esc(text.exportProfile)}</button>
+        <button type="button" class="button danger-quiet" data-action="clear-profile">${esc(text.clearProfile)}</button>
       </div>
       <p class="save-note" data-profile-notice>${esc(state.profileNotice)}</p>
     </article>
@@ -291,8 +411,8 @@ function renderProfile() {
       <h2 id="profile-json-title">${esc(text.advancedProfile)}</h2>
       <textarea class="profile-json" data-profile-json aria-labelledby="profile-json-title" spellcheck="false">${esc(JSON.stringify(state.profile, null, 2))}</textarea>
       <div class="button-row">
-        <button class="button secondary" data-action="import-profile">${esc(text.importProfile)}</button>
-        <button class="button primary" data-action="fill-from-profile">${esc(text.fillFromProfile)}</button>
+        <button type="button" class="button secondary" data-action="import-profile">${esc(text.importProfile)}</button>
+        <button type="button" class="button primary" data-action="fill-from-profile">${esc(text.fillFromProfile)}</button>
       </div>
     </article>
   </section>`;
@@ -333,8 +453,8 @@ function renderFill() {
       <div class="fill-list">${fields.map(renderFillField).join('')}</div>
     </section>`).join('')}
     <div class="screen-actions">
-      <button class="button secondary" data-action="refill">${esc(text.refill)}</button>
-      <button class="button primary" data-action="start-review">${esc(text.startReview)}</button>
+      <button type="button" class="button secondary" data-action="refill">${esc(text.refill)}</button>
+      <button type="button" class="button primary" data-action="start-review">${esc(text.startReview)}</button>
     </div>
   </section>`;
 }
@@ -356,7 +476,7 @@ function renderReview() {
       <aside class="review-index" aria-label="${esc(text.reviewStatus)}">
         ${state.review.entries.map((candidate, candidateIndex) => {
           const candidateField = state.definition.fields.find((item) => item.id === candidate.id);
-          return `<button class="review-dot ${esc(candidate.status)}${candidateIndex === index ? ' current' : ''}" data-action="review-jump" data-index="${candidateIndex}">
+          return `<button type="button" class="review-dot ${esc(candidate.status)}${candidateIndex === index ? ' current' : ''}" data-action="review-jump" data-index="${candidateIndex}">
             <span class="proof-mark" data-state="${candidate.status}"></span><span>${esc(resolveText(candidateField.label, state.locale))}</span>
           </button>`;
         }).join('')}
@@ -379,16 +499,16 @@ function renderReview() {
         <p class="help-text">${esc(resolveText(field.help, state.locale))}</p>
         <p class="field-message${validation.valid ? '' : ' bad'}" aria-live="polite">${esc(validation.valid ? t().validationOk : validation.message)}</p>
         <div class="review-actions">
-          <button class="button secondary" data-action="review-back"${index === 0 ? ' disabled' : ''}>${esc(text.back)}</button>
-          <button class="button secondary" data-action="review-first-open">${esc(text.jumpToFirstOpen)}</button>
-          <button class="button primary" data-action="review-confirm">${esc(text.confirmAnswer)}</button>
+          <button type="button" class="button secondary" data-action="review-back"${index === 0 ? ' disabled' : ''}>${esc(text.back)}</button>
+          <button type="button" class="button secondary" data-action="review-first-open">${esc(text.jumpToFirstOpen)}</button>
+          <button type="button" class="button primary" data-action="review-confirm">${esc(text.confirmAnswer)}</button>
         </div>
       </article>
     </div>
     <meter class="review-progress" aria-label="${esc(text.reviewStatus)}" min="0" max="1" value="${progress.ratio}">${Math.round(progress.ratio * 100)}%</meter>
     <div class="completion-panel${state.review.complete ? ' show' : ''}">
       <p>${esc(state.review.complete ? text.reviewComplete : text.reviewIncomplete)}</p>
-      <button class="button primary" data-action="prepare-print"${state.review.complete ? '' : ' disabled'}>${esc(text.preparePrint)}</button>
+      <button type="button" class="button primary" data-action="prepare-print"${state.review.complete ? '' : ' disabled'}>${esc(text.preparePrint)}</button>
     </div>
   </section>`;
 }
@@ -444,8 +564,8 @@ function renderPrint() {
     <div class="screen-heading no-print"><h1>${esc(text.printTitle)}</h1></div>
     <div class="notice-band no-print"><span>${esc(text.printHint)}</span><strong>${esc(text.localOnly)}</strong></div>
     <div class="screen-actions no-print">
-      <button class="button secondary" data-action="download-print">${esc(text.downloadPayload)}</button>
-      <button class="button primary" data-action="print-now">${esc(text.printNow)}</button>
+      <button type="button" class="button secondary" data-action="download-print">${esc(text.downloadPayload)}</button>
+      <button type="button" class="button primary" data-action="print-now">${esc(text.printNow)}</button>
     </div>
     <div class="print-preview">${state.printPayload ? renderPrintDocument(state.printPayload) : esc(text.printLocked)}</div>
   </section>`;
@@ -461,7 +581,7 @@ function renderRail() {
         ${state.definition.fields.map((field, index) => {
           const entry = entries.find((candidate) => candidate.id === field.id);
           const status = entry?.status || (validationFor(field).valid ? 'pending' : 'needs-attention');
-          return `<button class="rail-item" data-action="rail-jump" data-index="${index}"><span class="proof-mark" data-state="${esc(status)}"></span><span>${esc(resolveText(field.printLabel, state.locale))}</span></button>`;
+          return `<button type="button" class="rail-item" data-action="rail-jump" data-index="${index}"><span class="proof-mark" data-state="${esc(status)}"></span><span>${esc(resolveText(field.printLabel, state.locale))}</span></button>`;
         }).join('')}
       </div>
     </section>
@@ -493,12 +613,12 @@ function render() {
     <div class="brand-wrap"><span class="brand-mark" aria-hidden="true"></span><div class="brand">FormBridge</div></div>
     <div class="app-actions">
       <span class="offline-pill" data-offline>${esc(state.offline === 'ready' ? text.offlineReady : state.offline === 'pending' ? text.offlinePending : text.offlineChecking)}</span>
-      <button class="language-toggle" data-action="toggle-locale">${esc(text.languageButton)}</button>
+      <button type="button" class="language-toggle" data-action="toggle-locale">${esc(text.languageButton)}</button>
     </div>
   </header>
   <div class="shell">
     <nav class="steps" aria-label="FormBridge steps">
-      ${Object.entries(text.steps).map(([screen, label], index) => `<button class="step-button${state.screen === screen ? ' active' : ''}" data-action="go" data-screen="${esc(screen)}"${screenAllowed(screen) ? '' : ' disabled'}><span class="step-number">${index + 1}</span><span>${esc(label)}</span></button>`).join('')}
+      ${Object.entries(text.steps).map(([screen, label], index) => `<button type="button" class="step-button${state.screen === screen ? ' active' : ''}" data-action="go" data-screen="${esc(screen)}"${screenAllowed(screen) ? '' : ' disabled'}><span class="step-number">${index + 1}</span><span>${esc(label)}</span></button>`).join('')}
     </nav>
     <main class="screen" id="main">${screens[state.screen]()}</main>
     ${renderRail()}
@@ -625,6 +745,7 @@ document.addEventListener('click', (event) => {
     render();
   }
   if (action === 'go') go(actionNode.dataset.screen);
+  if (action === 'run-judge-demo') runJudgeDemo();
   if (action === 'load-sample') loadSample();
   if (action === 'use-example-profile') {
     state.profile = clone(state.exampleProfile);
@@ -768,6 +889,7 @@ window.__formbridge = {
   confirmAllForDemo,
   preparePrintPayload,
   recomputeFill,
+  runJudgeDemo,
 };
 
 init();
